@@ -13,7 +13,7 @@
 [ -n "$JQ" ] || { echo "jq not found"; exit 1; }
 [ -f "$R" ] || { echo "No $R"; exit 1; }
 case "$1" in
-  global) KEY=global-master; WHERE=""; DIR="$HOME/.claude" ;;
+  global) KEY=global-master; WHERE=""; DIR="$CC" ;;
   space)  [ -n "$2" ] || { echo "Usage: take-role.sh space <name>"; exit 1; }
           printf '%s' "$2" | grep -qE '^[A-Za-z0-9._-]+$' || { echo "Bad space name"; exit 1; }
           KEY=space-master; WHERE="$2"
@@ -22,7 +22,7 @@ case "$1" in
   *) echo "Usage: take-role.sh global | space <name>"; exit 1 ;;
 esac
 SLUG=$(printf '%s' "$DIR" | sed 's|[/.]|-|g')
-T=$(ls -t "$HOME/.claude/projects/$SLUG"/*.jsonl 2>/dev/null | head -1)
+T=$(ls -t "$CC/projects/$SLUG"/*.jsonl 2>/dev/null | head -1)
 [ -n "$T" ] || { echo "No sessions in $DIR"; exit 1; }
 ID=$(basename "$T" .jsonl)
 printf '%s' "$ID" | grep -qE '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' || { echo "Unexpected session file name: $ID — refused."; exit 1; }
@@ -43,9 +43,9 @@ D=$(date +%d.%m.%Y); TMP=$(mktemp "$R.XXXXXX")
 awk -F'|' -v OFS='|' -v k=" $KEY " -v w=" $WHERE " -v id=" $ID " -v d=" $D " '
   $2==k && (w=="  " || $4==w) && !done { $5=id; $6=d; done=1 } { print }' "$R" > "$TMP" && mv "$TMP" "$R"
 grep -qF "$ID" "$R" || { echo "Role row not found, roles.md unchanged."; exit 1; }
-if git -C "$HOME/.claude" rev-parse >/dev/null 2>&1; then
-  git -C "$HOME/.claude" add roles.md && git -C "$HOME/.claude" commit -q -m "roles.md: $KEY${WHERE:+ $WHERE} — $ID (assigned by the owner, take-role)"
-  echo "Done: $(git -C "$HOME/.claude" log --oneline -1)"
+if git -C "$CC" rev-parse >/dev/null 2>&1; then
+  git -C "$CC" add roles.md && git -C "$CC" commit -q -m "roles.md: $KEY${WHERE:+ $WHERE} — $ID (assigned by the owner, take-role)"
+  echo "Done: $(git -C "$CC" log --oneline -1)"
 else
   echo "Done (no git in ~/.claude)."
 fi

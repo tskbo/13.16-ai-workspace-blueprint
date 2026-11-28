@@ -13,7 +13,7 @@ D=$(real "$CWD")
 G=$(git -C "$D" rev-parse --show-toplevel 2>/dev/null || t "нет" "none")
 
 SPACE=$(t "вне" "outside"); ROOT=""; PROJ=$(t "нет" "none"); IDDIR=""
-case "$(lc "$D")/" in "$LH/.claude/"*) SPACE="global";; esac
+case "$(lc "$D")/" in "$LCC/"*) SPACE="global";; esac
 sp=$(space_of "$D")
 if [ -n "$sp" ]; then
   SPACE="${sp%%	*}"; ROOT="${sp#*	}"
@@ -41,7 +41,7 @@ fi
 # uncommitted rule files
 if [ -n "$RP_GLOBAL_SPEC" ]; then
   # shellcheck disable=SC2086
-  ch=$( (set -f; git -C "$HOME/.claude" --no-optional-locks status --porcelain -- $RP_GLOBAL_SPEC 2>/dev/null) | cut -c4- | head -5 | tr '\n' ' ')
+  ch=$( (set -f; git -C "$CC" --no-optional-locks status --porcelain -- $RP_GLOBAL_SPEC 2>/dev/null) | cut -c4- | head -5 | tr '\n' ' ')
   [ -n "$ch" ] && echo "$(t "Не закоммичены файлы правил в" "Uncommitted rule files in") ~/.claude: $ch"
   if [ -n "$ROOT" ] && [ -d "$ROOT/.git" ]; then
     # shellcheck disable=SC2086

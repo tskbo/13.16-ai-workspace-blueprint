@@ -65,6 +65,14 @@ b X   "bash ~/.claude/bin/take-role.sh global" deny
 b G-1 "bash ~/.claude/bin/take-role.sh global" deny
 b X   "~/.claude/bin/take-role.sh space MySpace" deny
 b X   "git log -- bin/take-role.sh" allow
+# a custom config folder (CLAUDE_CONFIG_DIR) is guarded instead of ~/.claude
+mkdir -p "$S/alt"; echo a > "$S/alt/CLAUDE.md"; sed "s|$S/.claude|$S/alt|g" "$S/.claude/roles.md" > "$S/alt/roles.md"
+export CLAUDE_CONFIG_DIR="$S/alt"
+e X   "$S/alt/CLAUDE.md" deny
+e G-1 "$S/alt/CLAUDE.md" allow
+e X   "$S/.claude/CLAUDE.md" allow
+e X   "$WS/AGENTS.md" deny
+unset CLAUDE_CONFIG_DIR
 # no jq → deny everything (PATH with the tools but without jq)
 NB="$S/nojq"; mkdir -p "$NB"
 for c in bash sh cat sed grep awk tr git realpath stat dirname mkdir date head tail cut sort xargs printf env; do

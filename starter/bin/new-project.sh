@@ -8,7 +8,7 @@ D="${1:-}"; LANGX=en; [ "${2:-}" = --lang ] && LANGX="${3:-en}"
 [ -n "$D" ] || { echo "Usage: new-project.sh <path>/<NN.NN-name> [--lang ru|en]"; exit 1; }
 SRC="${STARTER:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 [ -f "$SRC/project/AGENTS.$LANGX.md" ] || { echo "Templates not found in $SRC (set STARTER=<repo>/starter)"; exit 1; }
-. "$HOME/.claude/hooks/rules-paths.sh" 2>/dev/null || RP_ID='^[0-9]{2}\.[0-9]{2}(\.[0-9]{2})?-'
+. "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/rules-paths.sh" 2>/dev/null || RP_ID='^[0-9]{2}\.[0-9]{2}(\.[0-9]{2})?-'
 NAME="${D##*/}"; ID="${NAME%%-*}"
 printf '%s' "$NAME" | grep -qE "$RP_ID" || { echo "Folder name must match the ID pattern $RP_ID (e.g. 13.16-name)"; exit 1; }
 mkdir -p "$D/docs" "$D/code"

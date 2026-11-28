@@ -19,13 +19,13 @@ printf '%s' "$SPACE" | grep -qE '^[A-Za-z0-9._-]+$' && [ "$SPACE" != global ] ||
 case "$LANGX" in ru|en) ;; *) echo "--lang ru|en"; exit 1;; esac
 command -v jq >/dev/null || echo "Warning: jq not found — install it, the hooks need it."
 mkdir -p "$DIR" && DIR="$(cd "$DIR" && pwd -P)"
-H="$HOME/.claude"; mkdir -p "$H/hooks/tests" "$H/bin"
+H="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"; mkdir -p "$H/hooks/tests" "$H/bin"
 done_=(); skip=()
 put() {   # source target [substitute]
   if [ -e "$2" ]; then skip+=("$2"); return; fi
   mkdir -p "$(dirname "$2")"
   if [ -n "${3:-}" ]; then
-    sed -e "s|{{HOME}}|$HOME|g" -e "s|{{SPACE}}|$SPACE|g" -e "s|{{SPACE_DIR}}|$DIR|g" "$1" > "$2"
+    sed -e "s|{{HOME}}/.claude|$H|g" -e "s|{{HOME}}|$HOME|g" -e "s|{{SPACE}}|$SPACE|g" -e "s|{{SPACE_DIR}}|$DIR|g" "$1" > "$2"
   else cp "$1" "$2"; fi
   done_+=("$2")
 }
@@ -37,7 +37,8 @@ for f in "$S"/tests/hooks/*; do put "$f" "$H/hooks/tests/${f##*/}"; done
 for f in doctor.sh take-role.sh; do put "$S/bin/$f" "$H/bin/$f"; done
 put "$S/global/CLAUDE.$LANGX.md" "$H/CLAUDE.md"
 put "$S/registry/roles.md.tmpl" "$H/roles.md" sub
-put "$S/settings.example.json" "$H/settings.json"
+if [ -e "$H/settings.json" ]; then skip+=("$H/settings.json")
+else sed "s|~/.claude/|$H/|g" "$S/settings.example.json" > "$H/settings.json"; done_+=("$H/settings.json"); fi
 put "$S/space/AGENTS.$LANGX.md" "$DIR/AGENTS.md" sub
 put "$S/space/GEMINI.md.tmpl" "$DIR/GEMINI.md"
 put "$S/space/QWEN.md.tmpl" "$DIR/QWEN.md"

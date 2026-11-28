@@ -2,7 +2,8 @@
 # Общая часть хуков: инструменты, реестр, настоящий путь, право правки.
 # Needs: SID, CWD (may be empty). Sets: R, JQ, GM, LH and the functions below.
 RL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-R="$HOME/.claude/roles.md"
+CC="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"   # Claude Code config folder
+R="$CC/roles.md"
 RP_GLOBAL=""
 . "$RL_DIR/rules-paths.sh" 2>/dev/null
 
@@ -42,7 +43,7 @@ role_label() {
   esac
 }
 GM=$(role_sid global-master)
-RH=$(rp "$HOME"); LH=$(lc "$RH")
+RH=$(rp "$HOME"); LH=$(lc "$RH"); LCC=$(lc "$(rp "$CC")")
 
 # --- paths ---
 real() {   # $1 path, $2 base folder for a relative path; resolves .., ~ and links of the existing part
@@ -95,8 +96,8 @@ check() {
   local P L base sp SPACE ROOT LROOT IDDIR="" rel acc seg lvl OM PM isrule=0
   [ -n "$RP_GLOBAL" ] || { t "нет hooks/rules-paths.sh, правка правил закрыта" "hooks/rules-paths.sh missing, rule edits closed"; echo; return 2; }
   P=$(real "$1" "$2"); L=$(lc "$P"); base="${L##*/}"
-  case "$L" in "$LH/.claude/"*)
-    printf '%s' "${L#$LH/.claude/}" | grep -qE "$RP_GLOBAL" && { echo "$P — $(t "правит только" "only") $(role_label global-master)"; return 2; }
+  case "$L" in "$LCC/"*)
+    printf '%s' "${L#$LCC/}" | grep -qE "$RP_GLOBAL" && { echo "$P — $(t "правит только" "only") $(role_label global-master)"; return 2; }
     return 1;;
   esac
   printf '%s' "$base" | grep -qE "$RP_NAME|$RP_ROLES" && isrule=1

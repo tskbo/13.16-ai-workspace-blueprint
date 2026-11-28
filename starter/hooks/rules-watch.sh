@@ -10,8 +10,8 @@
 # process after the command ends is attributed to the next command or missed.
 MODE="$1"; IN=$(cat)
 SID=""; CWD=""
-LOG="$HOME/.claude/logs/rules-watch.log"
-log() { mkdir -p "$HOME/.claude/logs" 2>/dev/null; printf '%s\t%s\n' "$(date '+%d.%m.%Y %H:%M:%S')" "$*" >> "$LOG"; }
+LOG="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/logs/rules-watch.log"
+log() { mkdir -p "${LOG%/*}" 2>/dev/null; printf '%s\t%s\n' "$(date '+%d.%m.%Y %H:%M:%S')" "$*" >> "$LOG"; }
 if ! . "$(dirname "${BASH_SOURCE[0]}")/rules-lib.sh" 2>/dev/null || [ -z "$RP_GLOBAL" ]; then
   log "failure: rules-lib.sh or rules-paths.sh missing"; exit 0
 fi
@@ -27,7 +27,7 @@ G=(git -c core.quotePath=false)
 
 repos() {   # ~/.claude, the space root, git roots of cwd and of cd/-C targets
   local d C sp
-  echo "$HOME/.claude"
+  echo "$CC"
   sp=$(space_of "$CWD"); [ -n "$sp" ] && echo "${sp#*	}"
   "${G[@]}" -C "$CWD" rev-parse --show-toplevel 2>/dev/null
   C=$(J '.tool_input.command // empty')
@@ -36,7 +36,7 @@ repos() {   # ~/.claude, the space root, git roots of cwd and of cd/-C targets
 }
 REPOS=$(repos | grep -v '^$' | sort -u)
 
-specs() { if [ "$1" = "$HOME/.claude" ]; then echo "$RP_GLOBAL_SPEC"; else echo "$RP_SPACE_SPEC"; fi; }
+specs() { if [ "$1" = "$CC" ]; then echo "$RP_GLOBAL_SPEC"; else echo "$RP_SPACE_SPEC"; fi; }
 snapshot() {   # "H<TAB>repo<TAB>HEAD" and "F<TAB>path<TAB>mtime:size"
   local g
   while read -r g; do
@@ -78,7 +78,7 @@ case "$MODE" in
       done
       [ $OWN = 1 ] && printf '%s\n' "$HD"
       # ~/.claude files git does not see (ignored), changed after the mark
-      [ -f "$SNAP.t" ] && find "$HOME/.claude/skills" "$HOME/.claude/agents" "$HOME/.claude/rules" "$HOME/.claude/mods" -type f -newer "$SNAP.t" 2>/dev/null | grep -v '/\.trash/'
+      [ -f "$SNAP.t" ] && find "$CC/skills" "$CC/agents" "$CC/rules" "$CC/mods" -type f -newer "$SNAP.t" 2>/dev/null | grep -v '/\.trash/'
     )
     # the snapshot is this hook's own temporary file, created in pre
     rm -f "$SNAP" "$SNAP.t" 2>/dev/null

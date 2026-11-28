@@ -4,7 +4,7 @@
 # Проверка порядка в правилах одной командой.
 #   bash ~/.claude/bin/doctor.sh           — quick checks
 #   bash ~/.claude/bin/doctor.sh --probe   — plus a probe session: are the rules loaded
-H="$HOME/.claude"; ok=0; bad=0; att=0
+H="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"; ok=0; bad=0; att=0
 SID=""; CWD="$PWD"
 . "$H/hooks/rules-lib.sh" 2>/dev/null || { echo "  ERROR    $H/hooks/rules-lib.sh missing"; exit 1; }
 pass() { ok=$((ok+1)); echo "  ok       $1"; }
