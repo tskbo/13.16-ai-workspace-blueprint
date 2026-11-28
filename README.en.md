@@ -90,7 +90,7 @@ New project: `bash ~/.claude/bin/new-project.sh ~/MySpace/10-19-projects/12-tool
 ## Requirements and limits
 
 - macOS (tested) or Linux (bash, git, jq; not tested yet — the checks run on Ubuntu
-  in GitHub Actions). Windows is not supported.
+  in GitHub Actions). Windows has not been tested.
 - bash 3.2 or newer; `jq` is found with `command -v`. Without `jq` the hooks deny
   rule-file edits.
 - In Claude Code 2.1.332 levels 2–4 (`AGENTS.md`) are read by the built-in `agents-md`

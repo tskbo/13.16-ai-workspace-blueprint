@@ -90,7 +90,7 @@ docs/index.html                   страница-схема (GitHub Pages)
 ## Требования и ограничения
 
 - macOS (проверено) или Linux (bash, git, jq; пока не проверено — проверки на
-  Ubuntu запускаются в GitHub Actions). Windows не поддерживается.
+  Ubuntu запускаются в GitHub Actions). Windows не проверялся.
 - bash 3.2 и новее; `jq` ищется через `command -v`. Без `jq` хуки запрещают правку
   файлов правил.
 - В Claude Code 2.1.332 уровни 2–4 (`AGENTS.md`) читает встроенный плагин
