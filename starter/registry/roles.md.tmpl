@@ -1,0 +1,42 @@
+# Registry of spaces and roles / Реестр пространств и ролей
+
+The only source of which spaces exist and who holds the main roles (rule 6).
+Read by the hooks — keep the table row format. Edited only by global-master.
+Единственный источник: какие пространства есть и кто в главных ролях (правило 6).
+Хуки читают таблицы — формат строк не менять. Правит только global-master.
+
+Emergency exit: if a session number changed (`/clear`, fork), the owner runs
+`bash ~/.claude/bin/take-role.sh global` (or `space <name>`) in their own terminal,
+or edits the row by hand. Hooks restrict only Claude, not the owner.
+
+## Spaces
+
+| Space | Directory | Notes |
+|---|---|---|
+| global | {{HOME}}/.claude | — |
+| {{SPACE}} | {{SPACE_DIR}} | — |
+
+## Roles
+
+| Key | Label RU / EN | Where | Claude Code session | Since |
+|---|---|---|---|---|
+| global-master | Глобальная Мастер сессия / Global master session | {{HOME}}/.claude | — | — |
+| space-master | Основная Мастер сессия / Space master session | {{SPACE}} | — | — |
+
+Session = the long session id from the launch line ("· session: …").
+project-master lives in `<ID>/roles.md` of each project, one row:
+`| project-master | Мастер сессия / Project master session | <ID> | <session> | <since> |`.
+It is written by space-master after the owner confirms, or by the leaving project
+master at hand-over.
+
+## Who edits rule files (only on the owner's command)
+
+| Files | Edited by |
+|---|---|
+| `~/.claude`: CLAUDE.md, roles.md, settings*.json, .gitignore, hooks/, mods/, skills/, agents/, rules/, bin/ | global-master |
+| space root: AGENTS.md, CLAUDE.md, GEMINI.md, QWEN.md, .claude/settings*, .claude/hooks/ | global-master |
+| `<ID>/AGENTS.md`, `<ID>/**/.claude/settings*.json`, `<ID>/**/.claude/hooks/` | global-master, space-master |
+| `<ID>/code/**/AGENTS.md`, `<ID>/roles.md` | global-master, space-master, project-master |
+
+The exact path list is `hooks/rules-paths.sh` (the only copy; this table explains it).
+Rule files outside registered spaces are not guarded: they belong to someone else.
