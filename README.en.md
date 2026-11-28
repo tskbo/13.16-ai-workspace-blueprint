@@ -25,7 +25,7 @@ The repository follows its own rules: it is the `code/` folder of a project.
 | Area | 10-19 projects |
 | Category | 13 internal tools |
 | Purpose | a public map and starter kit of the rule structure for AI (global → space → project → code → session) |
-| Status | in preparation |
+| Status | published (28.11.2026) |
 
 Project documents (`docs/`: plan, decisions, risk register), data (`data/`) and
 results (`output/`) live next to `code/` and are **not part of this repository**:
