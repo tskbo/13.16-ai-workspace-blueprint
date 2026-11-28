@@ -81,8 +81,9 @@ in one file, `starter/hooks/rules-paths.sh`.
    `bash ~/.claude/bin/take-role.sh space MySpace`. The first answer line of a new
    session shows the place and the role.
 
-Measured 28.11.2026 (macOS, Claude Code 2.1.332): steps 3–4 by script — 9 seconds of
-machine time. Human time for all five steps has not been measured.
+Measured 28.11.2026 (macOS, Claude Code 2.1.332): steps 3–4 by script — 9–10 seconds
+of machine time; the first answer of a new session with the place line — 6–10 seconds.
+Human time for all five steps has not been measured.
 
 New project: `bash ~/.claude/bin/new-project.sh ~/MySpace/10-19-projects/12-tools/12.34-name`.
 
@@ -92,6 +93,8 @@ New project: `bash ~/.claude/bin/new-project.sh ~/MySpace/10-19-projects/12-tool
   in GitHub Actions). Windows is not supported.
 - bash 3.2 or newer; `jq` is found with `command -v`. Without `jq` the hooks deny
   rule-file edits.
+- In Claude Code 2.1.332 levels 2–4 (`AGENTS.md`) are read by the built-in `agents-md`
+  plugin; the hooks and the global `CLAUDE.md` also work with a `CLAUDE_CONFIG_DIR` folder.
 - The hooks work only in Claude Code. Other agents read `AGENTS.md`, but the hooks
   do not guard them.
 - The hooks restrict Claude sessions, not the human: the owner edits any file.
@@ -116,9 +119,14 @@ New project: `bash ~/.claude/bin/new-project.sh ~/MySpace/10-19-projects/12-tool
   space-master.
 - **`take-role.sh` reads session logs** from `~/.claude/projects/<folder>/*.jsonl`. This
   is the internal layout of Claude Code 2.1.332 and may change in another version.
-- **Claims about Claude Code** (rule 5, reading `AGENTS.md` up the folder chain) were
-  checked by a probe on version 2.1.332; re-check them after an update
-  (`doctor.sh --probe`).
+- **Rule 5 rests on Claude Code's behaviour.** Probe of 28.11.2026, version 2.1.332:
+  `AGENTS.md` up the folder chain is read by the built-in `agents-md` plugin. Without a
+  `CLAUDE.md` in the project, a session in `code/` saw the rules of all four levels.
+  With a `CLAUDE.md` in the project folder only the global `CLAUDE.md` and that file
+  remained: the space, project and code `AGENTS.md` dropped out. Repeat the probe after
+  a Claude Code update.
+- **Claude Code does not load `CLAUDE.md` from a session scratchpad folder** — that is
+  how 2.1.332 works. Keep spaces and probes outside such folders.
 
 ## Plans
 
