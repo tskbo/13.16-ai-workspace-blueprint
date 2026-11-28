@@ -1,0 +1,137 @@
+# AI Workspace Blueprint — a rule structure for AI coding agents
+
+[Русский](README.md) · [Explainer page](https://tskbo.github.io/13.16-ai-workspace-blueprint/) · MIT
+
+A template for laying out rules for AI agents (Claude Code and others that read
+`AGENTS.md`) across five levels, so that every rule has one place, every level has
+one owner, and hooks — not only text — check that the rules are kept.
+
+| Level | Metaphor | Rule file | Who changes it |
+|---|---|---|---|
+| Computer | company charter | `~/.claude/CLAUDE.md` | global-master |
+| Space | building | `<space>/AGENTS.md` | global-master |
+| Project | room | `<ID>/AGENTS.md` | global-master, space-master |
+| Code | workshop | `<ID>/code/AGENTS.md` | + project-master |
+| Session | employee on shift | the session's task | whoever sets the task |
+
+## Project card
+
+The repository follows its own rules: it is the `code/` folder of a project.
+
+| Field | Value |
+|---|---|
+| ID | 13.16 |
+| Name | ai-workspace-blueprint |
+| Area | 10-19 projects |
+| Category | 13 internal tools |
+| Purpose | a public map and starter kit of the rule structure for AI (global → space → project → code → session) |
+| Status | in preparation |
+
+Project documents (`docs/`: plan, decisions, risk register), data (`data/`) and
+results (`output/`) live next to `code/` and are **not part of this repository**:
+only code and templates are here.
+
+## The 13 structure rules
+
+1. Five levels, one rule file each.
+2. An inner level adds or tightens, never weakens.
+3. One content — one place.
+4. Rules for every AI live in `AGENTS.md`; `GEMINI.md` and `QWEN.md` only point to it.
+5. `CLAUDE.md` only globally: below, it stops `AGENTS.md` being read up the folder chain.
+6. One registry of spaces and roles — `~/.claude/roles.md`.
+7. A permanent project number `NN.NN-name` (Johnny.Decimal by default).
+8. Project skeleton `docs/ sources/ data/ code/ output/ archive/`, depth ≤ 6.
+9. One master session per level; the senior one sets tasks and does not write the junior's rules.
+10. Check the place in the first answer line; outside the registry — no work.
+11. Rules are guarded by a mechanism (a hook), not by text alone.
+12. Skills by level: global → space → project → session.
+13. Nothing is deleted: move to the trash, a human deletes.
+
+## What is inside
+
+```
+starter/
+  global/CLAUDE.{ru,en}.md        structure rules for ~/.claude/CLAUDE.md
+  registry/roles.md.tmpl          registry of spaces and roles (keys global-master, space-master)
+  space/AGENTS.{ru,en}.md         space rules + GEMINI.md, QWEN.md (pointers)
+  project/AGENTS.{ru,en}.md       project rules, roles.md.tmpl (project-master)
+  project/code/AGENTS.{ru,en}.md  technical rules of the repository
+  hooks/                          session-start, rules-guard, rules-watch, rules-lib, rules-paths
+  bin/                            install.sh, doctor.sh, take-role.sh, new-project.sh
+  tests/hooks/                    hook tests
+  settings.example.json           hook wiring
+tests/                            run.sh, install-test.sh, privacy-scan.sh
+docs/index.html                   explainer page (GitHub Pages)
+```
+
+All settings — protected paths, the project ID pattern, the message language — are
+in one file, `starter/hooks/rules-paths.sh`.
+
+## Apply in 5 steps
+
+1. Install `bash`, `git`, `jq` and Claude Code.
+2. `git clone https://github.com/tskbo/13.16-ai-workspace-blueprint && cd 13.16-ai-workspace-blueprint`
+3. `bash starter/bin/install.sh --space MySpace --dir ~/MySpace --lang en` — the
+   installer overwrites nothing: existing files are skipped and listed. If
+   `~/.claude/settings.json` already existed, copy the `hooks` block from
+   `starter/settings.example.json` into it yourself.
+4. `bash ~/.claude/bin/doctor.sh` — expect `errors 0`.
+5. Open Claude Code in `~/.claude`, then in `~/MySpace`; in your own terminal assign
+   the roles: `bash ~/.claude/bin/take-role.sh global` and
+   `bash ~/.claude/bin/take-role.sh space MySpace`. The first answer line of a new
+   session shows the place and the role.
+
+Measured 28.11.2026 (macOS, Claude Code 2.1.332): steps 3–4 by script — 9 seconds of
+machine time. Human time for all five steps has not been measured.
+
+New project: `bash ~/.claude/bin/new-project.sh ~/MySpace/10-19-projects/12-tools/12.34-name`.
+
+## Requirements and limits
+
+- macOS (tested) or Linux (bash, git, jq; not tested yet — the checks run on Ubuntu
+  in GitHub Actions). Windows is not supported.
+- bash 3.2 or newer; `jq` is found with `command -v`. Without `jq` the hooks deny
+  rule-file edits.
+- The hooks work only in Claude Code. Other agents read `AGENTS.md`, but the hooks
+  do not guard them.
+- The hooks restrict Claude sessions, not the human: the owner edits any file.
+
+## Weak points (as of 28.11.2026)
+
+- **`rules-guard` checks the command text.** It denies an explicit write (`>`, `cp`,
+  `mv`, `sed -i`, `git checkout` …) into a rule file. A write through `python`, a
+  script or `$(…)` passes: `rules-watch` catches it after the command and reports it,
+  but rolls nothing back.
+- **`rules-watch` does not see everything.** It misses files outside git and outside
+  the Claude config folder; a write by a background process after the command ends is
+  attributed to the next command or missed.
+- **Someone else's simultaneous edit looks like yours.** If another session changes an
+  uncommitted rule file while your command runs, `rules-watch` attributes the change to
+  your command. We saw such a false alarm on 28.11.2026.
+- **A role rests on the session id.** After `/clear` or a fork the id changes and the
+  role must be assigned again. `take-role.sh` takes the newest session in the folder by
+  log-file time: check the shown last message before confirming.
+- **project-master is assigned by writing a row** into `<ID>/roles.md` by a senior
+  session — no password. The system password is required only for global-master and
+  space-master.
+- **`take-role.sh` reads session logs** from `~/.claude/projects/<folder>/*.jsonl`. This
+  is the internal layout of Claude Code 2.1.332 and may change in another version.
+- **Claims about Claude Code** (rule 5, reading `AGENTS.md` up the folder chain) were
+  checked by a probe on version 2.1.332; re-check them after an update
+  (`doctor.sh --probe`).
+
+## Plans
+
+- Run the checks on Linux in GitHub Actions — after publication.
+- A probe of rule loading on several levels in `doctor.sh --probe`.
+- An optional skill-switches mod — separately, marked with its version.
+
+## Checks
+
+`bash tests/run.sh` — syntax, hook tests, installer.
+Before every push: `PRIVACY_PATTERNS=<file outside the repo> bash tests/privacy-scan.sh` —
+a search for personal data in the files and the whole git history.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

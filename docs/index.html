@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ru" data-lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Workspace Blueprint</title>
+<meta name="description" content="Five-level rule structure for AI coding agents: CLAUDE.md, AGENTS.md, hooks. Пять уровней правил для ИИ-агентов.">
+<style>
+:root{
+  --bg:#f6f4ef; --surface:#ffffff; --ink:#1c1b19; --muted:#5d5a53; --line:#dcd7cc;
+  --accent:#2f5d50; --accent-soft:#e2ece8; --warn:#8a4b14; --warn-soft:#f6eadc;
+  --l1:#2f5d50; --l2:#3f6f8f; --l3:#7a5c99; --l4:#9a6a2f; --l5:#6b6b6b;
+  --radius:10px; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#151614; --surface:#1e201d; --ink:#ecebe6; --muted:#a9a69d; --line:#34372f;
+    --accent:#86c2ad; --accent-soft:#22302b; --warn:#e3a96b; --warn-soft:#33281c;
+    --l1:#86c2ad; --l2:#8fb9d8; --l3:#c1a6dd; --l4:#e0b37a; --l5:#b3b3b3; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#151614; --surface:#1e201d; --ink:#ecebe6; --muted:#a9a69d; --line:#34372f;
+  --accent:#86c2ad; --accent-soft:#22302b; --warn:#e3a96b; --warn-soft:#33281c;
+  --l1:#86c2ad; --l2:#8fb9d8; --l3:#c1a6dd; --l4:#e0b37a; --l5:#b3b3b3; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
+html[data-lang="ru"] [lang="en"]:not(html), html[data-lang="en"] [lang="ru"]:not(html){display:none!important}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);padding:.05em .35em;border-radius:4px;overflow-wrap:anywhere}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:12px;min-height:52px}
+.brand{font-weight:700;letter-spacing:-.01em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{font-weight:500;color:var(--muted);margin-left:6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.seg button{border:0;background:transparent;color:var(--muted);font:600 13px var(--sans);padding:6px 11px;cursor:pointer;min-height:32px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.hero{padding:40px 0 8px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.12;letter-spacing:-.02em;margin:0 0 14px;max-width:22ch}
+.lead{font-size:clamp(16px,2.2vw,19px);color:var(--muted);max-width:62ch;margin:0}
+section{padding:36px 0 8px}
+h2{font-size:22px;letter-spacing:-.01em;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 18px;max-width:64ch}
+/* levels */
+.levels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:8px}
+.lvl{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  border-radius:var(--radius);padding:12px 14px;cursor:pointer;font:inherit;border-left:6px solid var(--c);transition:transform .15s ease,box-shadow .15s ease}
+.lvl:hover{transform:translateX(2px)}
+.lvl[aria-selected="true"]{box-shadow:0 0 0 2px var(--c) inset}
+.lvl:focus-visible,.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lvl .n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:var(--bg);font-weight:700;font-size:14px}
+.lvl .t{display:flex;flex-direction:column;min-width:0}
+.lvl .t b{font-size:16px}
+.lvl .t span{color:var(--muted);font-size:13.5px}
+.lvl:nth-child(2){margin-left:14px;width:calc(100% - 14px)} .lvl:nth-child(3){margin-left:28px;width:calc(100% - 28px)}
+.lvl:nth-child(4){margin-left:42px;width:calc(100% - 42px)} .lvl:nth-child(5){margin-left:56px;width:calc(100% - 56px)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px 8px;border-top:6px solid var(--c);min-height:100%}
+.panel h3{margin:0 0 2px;font-size:19px}
+.panel .meta{color:var(--muted);margin:0 0 12px;font-size:14px}
+.panel dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px}
+.panel dt{font-weight:600;font-size:14px;color:var(--muted)}
+.panel dd{margin:0;font-size:15px;overflow-wrap:anywhere}
+/* cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.card h3{margin:0 0 6px;font-size:16px}
+.card p{margin:0;color:var(--muted);font-size:14.5px}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;gap:10px}
+ol.steps li{counter-increment:s;position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px 12px 52px}
+ol.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px}
+ol.steps b{display:block}
+ol.steps span.d{color:var(--muted);font-size:14.5px}
+ol.rules{margin:0;padding:0;list-style:none;counter-reset:r;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}
+ol.rules li{counter-increment:r;display:flex;gap:12px;align-items:baseline;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;font-size:15px}
+ol.rules li::before{content:counter(r);flex:none;font:700 13px var(--mono);color:var(--accent);min-width:20px}
+.weak{border-left:4px solid var(--warn);background:var(--warn-soft)}
+.weak h3{color:var(--warn)}
+table.cardt{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:15px}
+table.cardt th,table.cardt td{text-align:left;padding:9px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+table.cardt th{width:34%;color:var(--muted);font-weight:600}
+table.cardt tr:last-child th,table.cardt tr:last-child td{border-bottom:0}
+.note{font-size:13.5px;color:var(--muted);margin-top:10px}
+footer{padding:36px 0 48px;color:var(--muted);font-size:14px}
+@media (max-width:760px){
+  .levels{grid-template-columns:1fr}
+  .lvl:nth-child(n){margin-left:0;width:100%}
+  .brand small{display:none}
+  .panel dl{grid-template-columns:1fr;gap:2px 0}
+  .panel dd{margin-bottom:8px}
+  table.cardt th{width:40%}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand">AI Workspace Blueprint<small>13.16</small></div>
+  <div class="seg" role="group" aria-label="Language">
+    <button type="button" data-set-lang="ru" aria-pressed="true">RU</button>
+    <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+  </div>
+  <div class="seg" role="group" aria-label="Theme">
+    <button type="button" data-set-theme="light" aria-pressed="false" title="Light"><span lang="ru">Светлая</span><span lang="en">Light</span></button>
+    <button type="button" data-set-theme="dark" aria-pressed="false" title="Dark"><span lang="ru">Тёмная</span><span lang="en">Dark</span></button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <div class="hero">
+    <h1><span lang="ru">Пять уровней правил для ИИ-агентов</span><span lang="en">Five levels of rules for AI agents</span></h1>
+    <p class="lead"><span lang="ru">У каждого правила одно место, у каждого уровня один хозяин, а соблюдение проверяют хуки, не только текст. Шаблон для Claude Code и агентов, читающих <code>AGENTS.md</code>.</span><span lang="en">Every rule has one place, every level has one owner, and hooks — not only text — check that the rules are kept. A template for Claude Code and agents that read <code>AGENTS.md</code>.</span></p>
+  </div>
+
+  <section id="levels">
+    <h2><span lang="ru">Схема уровней</span><span lang="en">The levels</span></h2>
+    <p class="sub"><span lang="ru">Нажмите на уровень: что там лежит, где записано, кто меняет, какие навыки.</span><span lang="en">Tap a level: what lives there, where it is written, who changes it, which skills.</span></p>
+    <div class="levels">
+      <div class="stack" role="tablist" aria-label="Levels" id="stack"></div>
+      <div class="panel" id="panel" role="tabpanel" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="start">
+    <h2><span lang="ru">Пять шагов запуска сессии</span><span lang="en">Five steps of a session start</span></h2>
+    <p class="sub"><span lang="ru">Что происходит, когда вы открываете Claude Code в папке.</span><span lang="en">What happens when you open Claude Code in a folder.</span></p>
+    <ol class="steps">
+      <li><b lang="ru">Хук запуска читает реестр</b><b lang="en">The start hook reads the registry</b>
+        <span class="d" lang="ru"><code>session-start.sh</code> сверяет папку с <code>~/.claude/roles.md</code>: пространство, проект по номеру <code>NN.NN-имя</code>, роль по номеру сессии.</span>
+        <span class="d" lang="en"><code>session-start.sh</code> matches the folder against <code>~/.claude/roles.md</code>: space, project by its <code>NN.NN-name</code> number, role by session id.</span></li>
+      <li><b lang="ru">Загружаются правила по цепочке</b><b lang="en">Rules load along the chain</b>
+        <span class="d" lang="ru">Глобальный <code>CLAUDE.md</code>, затем <code>AGENTS.md</code> пространства, проекта и кода — от общего к частному.</span>
+        <span class="d" lang="en">The global <code>CLAUDE.md</code>, then the <code>AGENTS.md</code> of the space, the project and the code — from general to specific.</span></li>
+      <li><b lang="ru">Первая строка — проверка места</b><b lang="en">First line — a place check</b>
+        <span class="d" lang="ru">Сессия повторяет факты хука: место, пространство, проект, роль, загружены ли правила.</span>
+        <span class="d" lang="en">The session repeats the hook's facts: place, space, project, role, whether the rules are loaded.</span></li>
+      <li><b lang="ru">Вне реестра — стоп</b><b lang="en">Outside the registry — stop</b>
+        <span class="d" lang="ru">Если папки нет в реестре, сессия не работает, а спрашивает, туда ли попала.</span>
+        <span class="d" lang="en">If the folder is not in the registry, the session does not work; it asks whether this is the right place.</span></li>
+      <li><b lang="ru">В работе — охрана правил</b><b lang="en">While working — rules are guarded</b>
+        <span class="d" lang="ru"><code>rules-guard</code> до каждой правки и команды, <code>rules-watch</code> после команды: правит ли сессия файл правил, на который у неё нет права.</span>
+        <span class="d" lang="en"><code>rules-guard</code> before every edit and command, <code>rules-watch</code> after a command: is the session changing a rule file it has no right to.</span></li>
+    </ol>
+  </section>
+
+  <section id="skills">
+    <h2><span lang="ru">Навыки по уровням</span><span lang="en">Skills by level</span></h2>
+    <p class="sub"><span lang="ru">Правило 12: навык живёт на том уровне, которому он нужен.</span><span lang="en">Rule 12: a skill lives on the level that needs it.</span></p>
+    <div class="grid">
+      <div class="card"><h3 lang="ru">Глобально</h3><h3 lang="en">Global</h3><p lang="ru">Общие умения для любой работы: письмо, проверка кода, документы. <code>~/.claude/skills/</code></p><p lang="en">General skills for any work: writing, code review, documents. <code>~/.claude/skills/</code></p></div>
+      <div class="card"><h3 lang="ru">Пространство</h3><h3 lang="en">Space</h3><p lang="ru">Порядок этого пространства: адресация, индексы, корзина.</p><p lang="en">The order of this space: addressing, indexes, trash.</p></div>
+      <div class="card"><h3 lang="ru">Проект</h3><h3 lang="en">Project</h3><p lang="ru">Процедуры одного проекта: сборка, приёмка, отчёт.</p><p lang="en">Procedures of one project: build, acceptance, report.</p></div>
+      <div class="card"><h3 lang="ru">Сессия</h3><h3 lang="en">Session</h3><p lang="ru">Вызывается под задачу и не меняет правил уровня.</p><p lang="en">Called for the task at hand; does not change the level's rules.</p></div>
+    </div>
+    <p class="note"><span lang="ru">Где Claude Code ищет навыки во вложенных папках, зависит от версии — не проверено пробой.</span><span lang="en">Where Claude Code looks for skills in nested folders depends on the version — not checked by a probe.</span></p>
+  </section>
+
+  <section id="rules">
+    <h2><span lang="ru">13 правил структуры</span><span lang="en">The 13 structure rules</span></h2>
+    <p class="sub"><span lang="ru">Только про устройство, не про стиль работы. Свои правила вы добавляете сами.</span><span lang="en">About structure only, not about working style. You add your own rules.</span></p>
+    <ol class="rules">
+      <li><span lang="ru">Пять уровней, у каждого один файл правил.</span><span lang="en">Five levels, one rule file each.</span></li>
+      <li><span lang="ru">Внутренний добавляет или ужесточает, не ослабляет.</span><span lang="en">An inner level adds or tightens, never weakens.</span></li>
+      <li><span lang="ru">Одно содержание — одно место.</span><span lang="en">One content — one place.</span></li>
+      <li><span lang="ru">Правила для всех ИИ — <code>AGENTS.md</code>; <code>GEMINI.md</code>, <code>QWEN.md</code> — указатели.</span><span lang="en">Rules for every AI are <code>AGENTS.md</code>; <code>GEMINI.md</code>, <code>QWEN.md</code> are pointers.</span></li>
+      <li><span lang="ru"><code>CLAUDE.md</code> только глобально: ниже он обрывает чтение <code>AGENTS.md</code>.</span><span lang="en"><code>CLAUDE.md</code> only globally: below, it stops <code>AGENTS.md</code> from being read.</span></li>
+      <li><span lang="ru">Один реестр пространств и ролей.</span><span lang="en">One registry of spaces and roles.</span></li>
+      <li><span lang="ru">Постоянный номер проекта <code>NN.NN-имя</code>.</span><span lang="en">A permanent project number <code>NN.NN-name</code>.</span></li>
+      <li><span lang="ru">Скелет <code>docs sources data code output archive</code>, глубина ≤ 6.</span><span lang="en">Skeleton <code>docs sources data code output archive</code>, depth ≤ 6.</span></li>
+      <li><span lang="ru">Одна главная сессия на уровень; старшая ставит задачи и не пишет в правила младшей.</span><span lang="en">One master session per level; the senior sets tasks and does not write the junior's rules.</span></li>
+      <li><span lang="ru">Проверка места первой строкой; вне реестра — не работать.</span><span lang="en">Place check in the first line; outside the registry — no work.</span></li>
+      <li><span lang="ru">Правила охраняет механизм (хук), не только текст.</span><span lang="en">Rules are guarded by a mechanism (a hook), not text alone.</span></li>
+      <li><span lang="ru">Навыки по уровням: глобально → пространство → проект → сессия.</span><span lang="en">Skills by level: global → space → project → session.</span></li>
+      <li><span lang="ru">Ничего не удалять: в корзину, удаляет человек.</span><span lang="en">Nothing is deleted: to the trash, a human deletes.</span></li>
+    </ol>
+  </section>
+
+  <section id="weak">
+    <h2><span lang="ru">Слабые места и планы</span><span lang="en">Weak points and plans</span></h2>
+    <p class="sub"><span lang="ru">По состоянию на 28.11.2026. Хуки снижают риск, но не закрывают его.</span><span lang="en">As of 28.11.2026. The hooks lower the risk; they do not remove it.</span></p>
+    <div class="grid">
+      <div class="card weak"><h3 lang="ru">Проверка по тексту</h3><h3 lang="en">Text check</h3><p lang="ru"><code>rules-guard</code> ловит явную запись (<code>&gt;</code>, <code>cp</code>, <code>sed -i</code>). Запись через <code>python</code> или скрипт видит только <code>rules-watch</code> — после команды, без отката.</p><p lang="en"><code>rules-guard</code> catches an explicit write (<code>&gt;</code>, <code>cp</code>, <code>sed -i</code>). A write via <code>python</code> or a script is seen only by <code>rules-watch</code> — after the command, without rollback.</p></div>
+      <div class="card weak"><h3 lang="ru">Слепые зоны</h3><h3 lang="en">Blind spots</h3><p lang="ru">Файлы вне git и вне папки настроек Claude не видны. Фоновая запись после команды может пройти незамеченной.</p><p lang="en">Files outside git and outside the Claude config folder are not seen. A background write after the command may go unnoticed.</p></div>
+      <div class="card weak"><h3 lang="ru">Чужая правка как своя</h3><h3 lang="en">Someone else's edit as yours</h3><p lang="ru">Если другая сессия одновременно меняет незакоммиченный файл правил, тревога придёт вашей команде.</p><p lang="en">If another session changes an uncommitted rule file at the same time, the alarm goes to your command.</p></div>
+      <div class="card weak"><h3 lang="ru">Роль = номер сессии</h3><h3 lang="en">Role = session id</h3><p lang="ru">После <code>/clear</code> или fork роль назначают заново. project-master назначается записью строки, без пароля.</p><p lang="en">After <code>/clear</code> or a fork the role is assigned again. project-master is assigned by writing a row, without a password.</p></div>
+      <div class="card weak"><h3 lang="ru">Только Claude Code</h3><h3 lang="en">Claude Code only</h3><p lang="ru">Другие агенты читают <code>AGENTS.md</code>, но хуки их не охраняют. Хуки ограничивают сессии, не человека.</p><p lang="en">Other agents read <code>AGENTS.md</code>, but the hooks do not guard them. The hooks restrict sessions, not the human.</p></div>
+      <div class="card"><h3 lang="ru">Планы</h3><h3 lang="en">Plans</h3><p lang="ru">Проверки на Linux в GitHub Actions; проба загрузки правил на всех уровнях в <code>doctor.sh --probe</code>; необязательный мод переключателей навыков.</p><p lang="en">Linux checks in GitHub Actions; a rule-loading probe on every level in <code>doctor.sh --probe</code>; an optional skill-switches mod.</p></div>
+    </div>
+  </section>
+
+  <section id="card">
+    <h2><span lang="ru">Карточка проекта</span><span lang="en">Project card</span></h2>
+    <p class="sub"><span lang="ru">Репозиторий устроен по своим же правилам: это папка <code>code/</code> проекта 13.16. Документы, данные и реестр рисков — вне репозитория.</span><span lang="en">The repository follows its own rules: it is the <code>code/</code> folder of project 13.16. Documents, data and the risk register are outside the repository.</span></p>
+    <table class="cardt">
+      <tr><th>ID</th><td>13.16</td></tr>
+      <tr><th><span lang="ru">Имя</span><span lang="en">Name</span></th><td><code>ai-workspace-blueprint</code></td></tr>
+      <tr><th><span lang="ru">Область</span><span lang="en">Area</span></th><td><span lang="ru">10-19 проекты</span><span lang="en">10-19 projects</span></td></tr>
+      <tr><th><span lang="ru">Категория</span><span lang="en">Category</span></th><td><span lang="ru">13 внутренние инструменты</span><span lang="en">13 internal tools</span></td></tr>
+      <tr><th><span lang="ru">Назначение</span><span lang="en">Purpose</span></th><td><span lang="ru">Публичная карта и стартовый набор структуры правил для ИИ</span><span lang="en">A public map and starter kit of the rule structure for AI</span></td></tr>
+      <tr><th><span lang="ru">Статус</span><span lang="en">Status</span></th><td><span lang="ru">подготовка</span><span lang="en">in preparation</span></td></tr>
+      <tr><th><span lang="ru">Проверено на</span><span lang="en">Checked on</span></th><td>Claude Code 2.1.332 · macOS · 28.11.2026</td></tr>
+    </table>
+  </section>
+</main>
+<footer class="wrap">
+  <span lang="ru">MIT. Код и шаблоны — в репозитории: <code>starter/</code>, <code>README.md</code>.</span>
+  <span lang="en">MIT. Code and templates are in the repository: <code>starter/</code>, <code>README.en.md</code>.</span>
+</footer>
+
+<script>
+(function(){
+  var L = [
+    {c:'--l1', ru:{t:'Компьютер',m:'устав компании',what:'Правила структуры для всех пространств: уровни, роли, старшинство, проверка места.',where:'~/.claude/CLAUDE.md · ~/.claude/roles.md · ~/.claude/hooks/',who:'global-master по команде владельца',skills:'Общие навыки: ~/.claude/skills/'},
+                 en:{t:'Computer',m:'company charter',what:'Structure rules for every space: levels, roles, precedence, place check.',where:'~/.claude/CLAUDE.md · ~/.claude/roles.md · ~/.claude/hooks/',who:'global-master on the owner’s command',skills:'General skills: ~/.claude/skills/'}},
+    {c:'--l2', ru:{t:'Пространство',m:'здание',what:'Адресация, скелет проектов, индексы, корзина, Git пространства.',where:'<пространство>/AGENTS.md (+ GEMINI.md, QWEN.md — указатели)',who:'global-master; предложения готовит space-master',skills:'Порядок пространства: индексы, регистрация проектов'},
+                 en:{t:'Space',m:'building',what:'Addressing, project skeleton, indexes, trash, the space’s git.',where:'<space>/AGENTS.md (+ GEMINI.md, QWEN.md — pointers)',who:'global-master; space-master prepares proposals',skills:'Space order: indexes, project registration'}},
+    {c:'--l3', ru:{t:'Проект',m:'комната',what:'Результат, приёмка, правила одного проекта; план, решения, риски в docs/.',where:'<ID>/AGENTS.md · <ID>/roles.md (номер project-master)',who:'global-master, space-master; project-master — свой roles.md',skills:'Процедуры проекта: сборка, приёмка, отчёт'},
+                 en:{t:'Project',m:'room',what:'Result, acceptance, rules of one project; plan, decisions, risks in docs/.',where:'<ID>/AGENTS.md · <ID>/roles.md (project-master id)',who:'global-master, space-master; project-master — its roles.md',skills:'Project procedures: build, acceptance, report'}},
+    {c:'--l4', ru:{t:'Код',m:'мастерская',what:'Только техника репозитория: стек, команды, тесты, стиль.',where:'<ID>/code/AGENTS.md (свой git-репозиторий)',who:'project-master по команде владельца',skills:'Технические: тесты, сборка, ревью кода'},
+                 en:{t:'Code',m:'workshop',what:'Repository technique only: stack, commands, tests, style.',where:'<ID>/code/AGENTS.md (its own git repository)',who:'project-master on the owner’s command',skills:'Technical: tests, build, code review'}},
+    {c:'--l5', ru:{t:'Сессия',m:'сотрудник на смене',what:'Одна задача; правила уровней не меняет. Начинает с проверки места.',where:'Задача сессии; номер сессии — в строке запуска',who:'тот, кто ставит задачу (старшая сессия или владелец)',skills:'Вызывает навыки под задачу'},
+                 en:{t:'Session',m:'employee on shift',what:'One task; does not change the levels’ rules. Starts with a place check.',where:'The session’s task; session id — in the launch line',who:'whoever sets the task (a senior session or the owner)',skills:'Calls skills for the task'}}
+  ];
+  var lab = {ru:{what:'Что там',where:'Где записано',who:'Кто меняет',skills:'Навыки',lvl:'Уровень'}, en:{what:'What is there',where:'Where it is written',who:'Who changes it',skills:'Skills',lvl:'Level'}};
+  var root = document.documentElement, stack = document.getElementById('stack'), panel = document.getElementById('panel'), cur = 0;
+  function lang(){ return root.getAttribute('data-lang'); }
+  function esc(s){ return s.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];}); }
+  function render(){
+    var g = lang(); stack.innerHTML = '';
+    L.forEach(function(x,i){
+      var b = document.createElement('button'); b.type='button'; b.className='lvl'; b.setAttribute('role','tab');
+      b.style.setProperty('--c','var('+x.c+')'); b.setAttribute('aria-selected', i===cur?'true':'false');
+      b.innerHTML = '<span class="n">'+(i+1)+'</span><span class="t"><b>'+esc(x[g].t)+'</b><span>'+esc(x[g].m)+'</span></span>';
+      b.addEventListener('click', function(){ cur=i; render(); });
+      b.addEventListener('keydown', function(e){ if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); cur=(cur+(e.key==='ArrowDown'?1:4))%5; render(); stack.children[cur].focus(); } });
+      stack.appendChild(b);
+    });
+    var x = L[cur], d = x[g], l = lab[g];
+    panel.style.setProperty('--c','var('+x.c+')');
+    panel.innerHTML = '<h3>'+esc(d.t)+' — '+esc(d.m)+'</h3><p class="meta">'+l.lvl+' '+(cur+1)+' / 5</p><dl>'+
+      ['what','where','who','skills'].map(function(k){ return '<dt>'+l[k]+'</dt><dd>'+(k==='where'?'<code>'+esc(d[k])+'</code>':esc(d[k]))+'</dd>'; }).join('')+'</dl>';
+  }
+  function store(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function read(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function setLang(g){ root.setAttribute('data-lang',g); root.setAttribute('lang',g);
+    document.querySelectorAll('[data-set-lang]').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-set-lang')===g?'true':'false'); });
+    store('bp-lang',g); render(); }
+  function setTheme(t){ if(t){ root.setAttribute('data-theme',t); store('bp-theme',t); }
+    var eff = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    document.querySelectorAll('[data-set-theme]').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-set-theme')===eff?'true':'false'); }); }
+  document.querySelectorAll('[data-set-lang]').forEach(function(b){ b.addEventListener('click',function(){ setLang(b.getAttribute('data-set-lang')); }); });
+  document.querySelectorAll('[data-set-theme]').forEach(function(b){ b.addEventListener('click',function(){ setTheme(b.getAttribute('data-set-theme')); }); });
+  var q = new URLSearchParams(location.search);
+  var g0 = q.get('lang') || read('bp-lang') || ((navigator.language||'').slice(0,2)==='ru'?'ru':'en');
+  var t0 = q.get('theme') || read('bp-theme'); if(t0==='light'||t0==='dark') root.setAttribute('data-theme',t0);
+  setLang(g0==='en'?'en':'ru'); setTheme();
+})();
+</script>
+</body>
+</html>
