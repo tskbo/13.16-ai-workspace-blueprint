@@ -1,5 +1,6 @@
 # fixture.sh — a throw-away home with one space and two projects for the hook tests.
 # Sourced by *-test.sh. Sets: HK (hooks folder), S (fake HOME), WS, P, P2, pass/fail, ok(), no().
+unset CLAUDE_CONFIG_DIR                       # tests use their own fake HOME
 T0="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -f "$T0/../rules-lib.sh" ]; then HK="$(cd "$T0/.." && pwd)"; else HK="$(cd "$T0/../../hooks" && pwd)"; fi
 S=$(cd "$(mktemp -d "${TMPDIR:-/tmp}/hooktest.XXXXXX")" && pwd -P)

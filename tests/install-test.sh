@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Installer test: a clean fake HOME → install → doctor passes; a second install overwrites nothing.
+unset CLAUDE_CONFIG_DIR
 R0="$(cd "$(dirname "$0")/.." && pwd)"
 S=$(cd "$(mktemp -d "${TMPDIR:-/tmp}/installtest.XXXXXX")" && pwd -P); trap 'rm -rf "$S"' EXIT
 pass=0; fail=0
