@@ -90,8 +90,9 @@ New project: `bash ~/.claude/bin/new-project.sh ~/MySpace/10-19-projects/12-tool
 
 ## Requirements and limits
 
-- macOS (tested) or Linux (bash, git, jq; not tested yet — the checks run on Ubuntu
-  in GitHub Actions). Windows has not been tested.
+- macOS (tested) or Linux (bash, git, jq). On Ubuntu the hook and installer checks passed
+  in GitHub Actions on 21.12.2026; there has been no live Claude Code session on Linux.
+  Windows has not been tested.
 - bash 3.2 or newer; `jq` is found with `command -v`. Without `jq` the hooks deny
   rule-file edits.
 - Claude Code: `AGENTS.md` is read directly since version 2.1.277, blocking on a hook
@@ -152,7 +153,7 @@ New project: `bash ~/.claude/bin/new-project.sh ~/MySpace/10-19-projects/12-tool
 
 ## Plans
 
-- Run the checks on Linux in GitHub Actions — with the first pull request.
+- A live Claude Code probe on Linux.
 - Every rule level and the guard for Codex.
 - An OS-level ban on writing rule files (the Claude Code sandbox).
 - A probe of rule loading on several levels in `doctor.sh --probe`.

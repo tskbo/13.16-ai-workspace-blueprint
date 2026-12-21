@@ -90,8 +90,9 @@ docs/index.html                   страница-схема (GitHub Pages)
 
 ## Требования и ограничения
 
-- macOS (проверено) или Linux (bash, git, jq; пока не проверено — проверки на
-  Ubuntu запускаются в GitHub Actions). Windows не проверялся.
+- macOS (проверено) или Linux (bash, git, jq). На Ubuntu проверки хуков и установщика
+  прошли в GitHub Actions 21.12.2026; живой сессии Claude Code на Linux не было. Windows
+  не проверялся.
 - bash 3.2 и новее; `jq` ищется через `command -v`. Без `jq` хуки запрещают правку
   файлов правил.
 - Claude Code: `AGENTS.md` читается напрямую с версии 2.1.277, запрет при сбое хука
@@ -150,7 +151,7 @@ docs/index.html                   страница-схема (GitHub Pages)
 
 ## Планы
 
-- Прогон проверок на Linux в GitHub Actions — с первым pull request.
+- Живая проба Claude Code на Linux.
 - Все уровни правил и охрана для Codex.
 - Запрет записи в файлы правил на уровне системы (песочница Claude Code).
 - Проба загрузки правил на нескольких уровнях в `doctor.sh --probe`.
