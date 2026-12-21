@@ -11,6 +11,8 @@ for f in .claude/CLAUDE.md .claude/roles.md .claude/settings.json .claude/hooks/
 done
 grep -q "| MySpace | $S/MySpace |" "$S/.claude/roles.md" && ok || no "roles.md: space row"
 grep -q '{{' "$S/.claude/roles.md" "$S/MySpace/AGENTS.md" && no "placeholders left" || ok
+# every rules-guard entry must block the action when the hook itself fails (missing file, timeout)
+[ "$(jq '[.hooks.PreToolUse[].hooks[] | select(.command | contains("rules-guard.sh"))] | length > 0 and all(.onFailure == "block")' "$S/.claude/settings.json")" = true ] && ok || no "settings.json: rules-guard without onFailure=block"
 git -C "$S/.claude" init -q && git -C "$S/.claude" add -A && git -C "$S/.claude" -c user.email=t@t -c user.name=t commit -qm i
 HOME="$S" bash "$S/.claude/bin/doctor.sh" > "$S/d.txt" 2>&1 && ok || no "doctor failed: $(grep ERROR "$S/d.txt")"
 echo x >> "$S/MySpace/AGENTS.md"; cp "$S/MySpace/AGENTS.md" "$S/a.bak"

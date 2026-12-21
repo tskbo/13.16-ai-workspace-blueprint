@@ -3,9 +3,14 @@
 # (python, $(…), scripts) that the text check of rules-guard.sh cannot see.
 # Ловит фактическое изменение файлов правил командой терминала.
 # pre  — snapshot: (1) HEAD of every repository; (2) protected files with uncommitted
-#        changes and their mtime:size; (3) a time mark for ~/.claude.
+#        changes and their mtime:size; (3) a time mark for ~/.claude; (4) the
+#        project-master id of every <ID>/roles.md: the right is judged by it, otherwise
+#        a hand-over (the outgoing master writes its successor) looks like a violation.
 # post — rule files changed, gone or committed by this command without the right →
 #        message to the session and ~/.claude/logs/rules-watch.log. Rolls nothing back.
+#        Compares the same repositories as pre: a cd in between must not change the set.
+#        In a repository pre did not know (the cd target was not readable from the command)
+#        only files written after the time mark count; deletions and commits there are missed.
 # Limits: files outside git and outside ~/.claude are not seen; a write by a background
 # process after the command ends is attributed to the next command or missed.
 MODE="$1"; IN=$(cat)
@@ -31,7 +36,9 @@ repos() {   # ~/.claude, the space root, git roots of cwd and of cd/-C targets
   sp=$(space_of "$CWD"); [ -n "$sp" ] && echo "${sp#*	}"
   "${G[@]}" -C "$CWD" rev-parse --show-toplevel 2>/dev/null
   C=$(J '.tool_input.command // empty')
-  printf '%s' "$C" | grep -oE '(^|[;&|[:space:]])(cd|pushd)[[:space:]]+[^;&|[:space:]]+|-C[[:space:]]+[^;&|[:space:]]+' | awk '{print $NF}' |
+  local T="(\"[^\"]+\"|'[^']+'|[^;&|[:space:]]+)"   # a folder: quoted or a plain word
+  printf '%s' "$C" | grep -oE "(^|[;&|[:space:]])(cd|pushd)[[:space:]]+$T|-C[[:space:]]+$T" |
+    sed -E "s/^[;&|[:space:]]*(cd|pushd|-C)[[:space:]]+//; s/^[\"']//; s/[\"']\$//" |
     while read -r d; do d=$(real "$d"); "${G[@]}" -C "$d" rev-parse --show-toplevel 2>/dev/null; done
 }
 REPOS=$(repos | grep -v '^$' | sort -u)
@@ -50,13 +57,52 @@ snapshot() {   # "H<TAB>repo<TAB>HEAD" and "F<TAB>path<TAB>mtime:size"
   done <<< "$REPOS"
 }
 
+# project-master ids of the given roles.md files, one line per file (the last row wins)
+pm_ids() { awk -F'|' '/^\| project-master \|/ {v=$5; gsub(/^[ \t]+|[ \t]+$/,"",v); id[FILENAME]=v} END {for (i=1;i<ARGC;i++) print id[ARGV[i]]}' "$@"; }
+pm_snapshot() {   # "P<TAB>lower-case ID folder<TAB>project-master id" for every <ID>/roles.md
+  local g f root; local -a files keys
+  while read -r g; do
+    [ -d "$g" ] && [ "$g" != "$CC" ] || continue
+    root=$(rp "$g"); files=(); keys=()
+    while read -r f; do
+      [ -f "$g/$f" ] || continue
+      files+=("$g/$f"); f="$root/$f"; keys+=("${f%/roles.md}")
+    done < <({ "${G[@]}" -C "$g" ls-files -c -- ':(glob)**/roles.md' 2>/dev/null
+      "${G[@]}" -C "$g" --no-optional-locks status --porcelain --untracked-files=all -- ':(glob)**/roles.md' 2>/dev/null | cut -c4- | sed 's/.* -> //'
+    } | sort -u)
+    [ ${#files[@]} -gt 0 ] || continue
+    paste <(printf '%s\n' "${keys[@]}" | tr '[:upper:]' '[:lower:]') <(pm_ids "${files[@]}") | awk '{print "P\t" $0}'
+  done <<< "$REPOS"
+}
+pm_committed() {   # $1 = path of a roles.md → project-master id in the commit before the command
+  local g h best="" bh=""
+  while IFS='	' read -r _ g h; do
+    case "$1" in "$g"/*) [ ${#g} -gt ${#best} ] && { best="$g"; bh="$h"; };; esac
+  done < <(printf '%s\n' "$OLD" | grep '^H')
+  [ -n "$bh" ] && "${G[@]}" -C "$best" show "$bh:${1#"$best"/}" 2>/dev/null |
+    awk -F'|' '/^\| project-master \|/ {v=$5; gsub(/^[ \t]+|[ \t]+$/,"",v)} END {print v}'
+}
+
 case "$MODE" in
   pre)
-    snapshot > "$SNAP" 2>/dev/null || log "snapshot failure: $SNAP"
-    touch "$SNAP.t" 2>/dev/null ;;
+    touch "$SNAP.t" 2>/dev/null     # first: a slow snapshot must not cost the mark
+    { snapshot; pm_snapshot; } > "$SNAP" 2>/dev/null || log "snapshot failure: $SNAP" ;;
   post)
     [ -f "$SNAP" ] || { log "no snapshot before the command (${SID:-nosid} ${TID:-no tool_use_id})"; warn "rules-watch: $(t "снимка до команды нет, изменения файлов правил не проверены." "no snapshot before the command, rule-file changes not checked.")"; }
-    OLD=$(cat "$SNAP"); NOW=$(snapshot)
+    OLD=$(cat "$SNAP")
+    PRE_REPOS=$(printf '%s\n' "$OLD" | grep '^H' | cut -f2 | grep -v '^$')
+    NEWF=""
+    if [ -n "$PRE_REPOS" ]; then
+      REPOS=$(printf '%s\n' "$REPOS" | grep -vxF "$PRE_REPOS")
+      [ -n "$REPOS" ] && [ -f "$SNAP.t" ] &&
+        NEWF=$(snapshot | grep '^F' | cut -f2 | while read -r f; do find "$f" -prune -newer "$SNAP.t" 2>/dev/null; done)
+      REPOS="$PRE_REPOS"
+    fi
+    NOW=$(snapshot)
+    pm_of() {   # the id recorded before the command; no record — the file as it is now
+      printf '%s\n' "$OLD" | awk -F'\t' -v k="$(lc "$1")" '$1=="P" && $2==k {v=$3; f=1} END {if (f) print v; exit !f}' ||
+        role_sid project-master "" "$1/roles.md"
+    }
     CMD=$(J '.tool_input.command // empty')
     # HEAD moved: own commit/merge/… — a violation; pull/checkout/… — a warning;
     # no git in the command — another session committed, not this one's fault
@@ -77,6 +123,7 @@ case "$MODE" in
         echo "$f"
       done
       [ $OWN = 1 ] && printf '%s\n' "$HD"
+      printf '%s\n' "$NEWF"
       # ~/.claude files git does not see (ignored), changed after the mark
       [ -f "$SNAP.t" ] && find "$CC/skills" "$CC/agents" "$CC/rules" "$CC/mods" -type f -newer "$SNAP.t" 2>/dev/null | grep -v '/\.trash/'
     )
@@ -90,6 +137,10 @@ case "$MODE" in
     while read -r f; do
       [ -n "$f" ] || continue
       r=$(check "$f"); [ $? = 2 ] || continue
+      # the outgoing master commits its own hand-over by a separate command; the file itself
+      # must be untouched since the snapshot (a commit does not change mtime)
+      if [ $OWN = 1 ] && [ -n "$SID" ] && [ "${f##*/}" = roles.md ] && printf '%s\n' "$HD" | grep -qxF "$f" &&
+         [ -f "$f" ] && printf '%s\n' "$OLD" | grep -qxF "F	$f	$(fstat "$f")" && [ "$(pm_committed "$f")" = "$SID" ]; then continue; fi
       case "$hits" in *"$r"*) continue;; esac
       hits="$hits
 - $r"

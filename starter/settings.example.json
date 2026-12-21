@@ -5,7 +5,7 @@
     ],
     "PreToolUse": [
       { "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
-        "hooks": [ { "type": "command", "command": "bash ~/.claude/hooks/rules-guard.sh", "timeout": 10 } ] },
+        "hooks": [ { "type": "command", "command": "bash ~/.claude/hooks/rules-guard.sh", "timeout": 10, "onFailure": "block" } ] },
       { "matcher": "Bash",
         "hooks": [ { "type": "command", "command": "bash ~/.claude/hooks/rules-watch.sh pre", "timeout": 10 } ] }
     ],

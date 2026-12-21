@@ -91,6 +91,10 @@ id_dir() {   # $1 path, $2 space root -> deepest folder matching RP_ID (or empty
   printf '%s' "$out"
 }
 
+# project-master session id of an ID folder. rules-watch.sh redefines it: after a command the
+# right is judged by the id that stood in the file before the command (hand-over).
+pm_of() { role_sid project-master "" "$1/roles.md"; }
+
 # check path [base] -> 1: not a rule file; 0: rule file, this session may edit; 2: may not (reason on stdout)
 check() {
   local P L base sp SPACE ROOT LROOT IDDIR="" rel acc seg lvl OM PM isrule=0
@@ -125,7 +129,7 @@ check() {
   OM=$(role_sid space-master "$SPACE")
   [ $lvl -ge 1 ] && [ -n "$SID" ] && [ "$SID" = "$OM" ] && return 0
   if [ $lvl -ge 2 ]; then
-    PM=$(role_sid project-master "" "$IDDIR/roles.md")
+    PM=$(pm_of "$IDDIR")
     [ -n "$SID" ] && [ -n "$PM" ] && [ "$SID" = "$PM" ] && return 0
   fi
   case $lvl in

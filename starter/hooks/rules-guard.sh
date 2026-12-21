@@ -3,7 +3,8 @@
 # Edit/Write: exact path check. Bash: blocks only an explicit write (>, cp, mv, rm,
 # sed -i, git mv/checkout/apply…) into a rule file the session has no right to.
 # Other writes (python, scripts) are caught after the command by rules-watch.sh.
-# On any failure — deny.
+# If a check inside fails — deny. If the hook itself cannot run or times out, Claude Code
+# blocks the action only with "onFailure": "block" in settings.json (v2.1.295 or later).
 IN=$(cat)
 SID=""; CWD=""
 deny() {

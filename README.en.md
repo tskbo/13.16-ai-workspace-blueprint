@@ -37,7 +37,8 @@ only code and templates are here.
 2. An inner level adds or tightens, never weakens.
 3. One content — one place.
 4. Rules for every AI live in `AGENTS.md`; `GEMINI.md` and `QWEN.md` only point to it.
-5. `CLAUDE.md` only globally: below, it stops `AGENTS.md` being read up the folder chain.
+5. `CLAUDE.md` only globally: below, it (like `CLAUDE.local.md`) by default stops `AGENTS.md`
+   being read up the folder chain.
 6. One registry of spaces and roles — `~/.claude/roles.md`.
 7. A permanent project number `NN.NN-name` (Johnny.Decimal by default).
 8. Project skeleton `docs/ sources/ data/ code/ output/ archive/`, depth ≤ 6.
@@ -93,21 +94,38 @@ New project: `bash ~/.claude/bin/new-project.sh ~/MySpace/10-19-projects/12-tool
   in GitHub Actions). Windows has not been tested.
 - bash 3.2 or newer; `jq` is found with `command -v`. Without `jq` the hooks deny
   rule-file edits.
-- In Claude Code 2.1.332 levels 2–4 (`AGENTS.md`) are read by the built-in `agents-md`
-  plugin; the hooks and the global `CLAUDE.md` also work with a `CLAUDE_CONFIG_DIR` folder.
-- The hooks work only in Claude Code. Other agents read `AGENTS.md`, but the hooks
-  do not guard them.
+- Claude Code: `AGENTS.md` is read directly since version 2.1.277, blocking on a hook
+  failure (`onFailure`) works since 2.1.295 — per the documentation as of 21.12.2026.
+  Tested on 2.1.332: levels 2–4 are read by the built-in `agents-md` plugin; the hooks and
+  the global `CLAUDE.md` also work with a `CLAUDE_CONFIG_DIR` folder.
+- The starter's hooks are wired into Claude Code only. They do not guard other agents.
+- **Codex does not see every level by default.** It collects `AGENTS.md` from the Git root
+  down to the current folder. `code/` is its own repository, so when started in `code/` it
+  does not read the space and project rules, and it never reads `~/.claude/CLAUDE.md` (its
+  global file is `~/.codex/AGENTS.md`). Rules are limited to 32 KiB by default. This is per
+  the [OpenAI documentation](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
+  as of 21.12.2026, not tested live. For now, name the files Codex needs in the prompt.
 - The hooks restrict Claude sessions, not the human: the owner edits any file.
 
-## Weak points (as of 28.11.2026)
+## Weak points (as of 21.12.2026)
 
 - **`rules-guard` checks the command text.** It denies an explicit write (`>`, `cp`,
   `mv`, `sed -i`, `git checkout` …) into a rule file. A write through `python`, a
   script or `$(…)` passes: `rules-watch` catches it after the command and reports it,
   but rolls nothing back.
+- **A failure of the hook itself.** If `rules-guard` cannot start or takes longer than 10
+  seconds, Claude Code lets the action through unless `settings.json` has
+  `"onFailure": "block"`. The starter has that line since 21.12.2026: if you installed
+  earlier, add it yourself. The flip side: with the hook file missing, every edit and
+  command of Claude is blocked, and you repair it in your own terminal. This behaviour is
+  taken from the documentation, not tested live.
 - **`rules-watch` does not see everything.** It misses files outside git and outside
   the Claude config folder; a write by a background process after the command ends is
-  attributed to the next command or missed.
+  attributed to the next command or missed. If a command moved into a repository that its
+  text does not reveal (`cd $d`), writes there are noticed, deletions and commits are not.
+  It does not see rule files in folders with a space in the name.
+- **`CLAUDE.local.md` is not guarded.** It stops `AGENTS.md` from being read (rule 5), yet
+  any session can create it: the hooks stay silent and `doctor.sh` does not look for it.
 - **Someone else's simultaneous edit looks like yours.** If another session changes an
   uncommitted rule file while your command runs, `rules-watch` attributes the change to
   your command. We saw such a false alarm on 28.11.2026.
@@ -116,7 +134,8 @@ New project: `bash ~/.claude/bin/new-project.sh ~/MySpace/10-19-projects/12-tool
   log-file time: check the shown last message before confirming.
 - **project-master is assigned by writing a row** into `<ID>/roles.md` by a senior
   session — no password. The system password is required only for global-master and
-  space-master.
+  space-master. If the project had no `roles.md` yet, a session that creates it by a
+  script with its own id raises no alarm.
 - **`take-role.sh` reads session logs** from `~/.claude/projects/<folder>/*.jsonl`. This
   is the internal layout of Claude Code 2.1.332 and may change in another version.
 - **Rule 5 rests on Claude Code's behaviour.** Probe of 28.11.2026, version 2.1.332:
@@ -124,13 +143,18 @@ New project: `bash ~/.claude/bin/new-project.sh ~/MySpace/10-19-projects/12-tool
   `CLAUDE.md` in the project, a session in `code/` saw the rules of all four levels.
   With a `CLAUDE.md` in the project folder only the global `CLAUDE.md` and that file
   remained: the space, project and code `AGENTS.md` dropped out. Repeat the probe after
-  a Claude Code update.
+  a Claude Code update. Per the [documentation](https://code.claude.com/docs/en/memory#agents-md)
+  `CLAUDE.local.md` has the same effect, and the **Project instructions** setting in
+  `/config` with the value `claude-md-and-agents-md` makes Claude read both kinds of files;
+  we have not tested it.
 - **Claude Code does not load `CLAUDE.md` from a session scratchpad folder** — that is
   how 2.1.332 works. Keep spaces and probes outside such folders.
 
 ## Plans
 
-- Run the checks on Linux in GitHub Actions — after publication.
+- Run the checks on Linux in GitHub Actions — with the first pull request.
+- Every rule level and the guard for Codex.
+- An OS-level ban on writing rule files (the Claude Code sandbox).
 - A probe of rule loading on several levels in `doctor.sh --probe`.
 - An optional skill-switches mod — separately, marked with its version.
 
