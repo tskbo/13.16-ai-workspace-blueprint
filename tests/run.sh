@@ -7,7 +7,7 @@ for f in starter/hooks/*.sh starter/bin/*.sh starter/tests/hooks/*.sh tests/*.sh
   bash -n "$f" || { echo "  syntax error: $f"; rc=1; }
 done
 [ $rc = 0 ] && echo "  ok"
-for t in starter/tests/hooks/*-test.sh tests/install-test.sh; do
+for t in starter/tests/hooks/*-test.sh tests/install-test.sh tests/sandbox-test.sh; do
   echo "$(basename "$t")"; bash "$t" | sed 's/^/  /'; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
 done
 [ $rc = 0 ] && echo "ALL PASSED" || echo "FAILURES"

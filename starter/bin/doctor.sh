@@ -35,6 +35,17 @@ if [ -n "$JQ" ] && [ -f "$H/settings.json" ]; then
   hk PreToolUse | grep -q 'rules-watch.sh pre' && pass "settings: PreToolUse → rules-watch.sh pre" || fail "settings: no PreToolUse → rules-watch.sh pre"
   hk PostToolUse | grep -q 'rules-watch.sh post' && pass "settings: PostToolUse → rules-watch.sh post" || fail "settings: no PostToolUse → rules-watch.sh post"
 else fail "no settings.json (or no jq to read it)"; fi
+if [ -f "$H/bin/sandbox-rules.sh" ]; then
+  sb=$(bash "$H/bin/sandbox-rules.sh" --check 2>&1); rc=$?
+  case $rc in
+    0) pass "sandbox: on, rule files $sb"
+       if [ "$(uname -s)" = Linux ]; then for b in bwrap socat; do command -v $b >/dev/null || fail "sandbox: $b not found, Claude Code runs commands without the sandbox"; done; fi;;
+    2) fail "sandbox: on, rule files not covered: $(echo "$sb" | wc -l | tr -d ' ') (owner: bash $H/bin/sandbox-rules.sh --apply)"; echo "$sb" | head -5 | sed 's/^/           /';;
+    4) note "sandbox: on, but without the rule-file list (optional: bin/sandbox-rules.sh)";;
+    3) note "sandbox: off — shell writes to rule files are detected, not prevented (optional: bin/sandbox-rules.sh)";;
+    *) fail "sandbox: check failed — $(echo "$sb" | tail -1)";;
+  esac
+fi
 for t in "$H"/hooks/tests/*-test.sh; do
   [ -f "$t" ] || continue
   r=$(bash "$t" 2>&1 | tail -1); echo "$r" | grep -qE 'failed 0$' && pass "$r" || fail "$r"
@@ -54,6 +65,8 @@ while IFS='	' read -r name dir; do
   printf '%s' "$om" | grep -qE "$UUID" && pass "space-master ${om:0:8}…" || note "space-master not assigned (owner: bash ~/.claude/bin/take-role.sh space $name)"
   cl=$(find "$dir" -name CLAUDE.md -not -path '*/node_modules/*' -not -path '*/.git/*' 2>/dev/null)
   if [ -z "$cl" ]; then pass "no CLAUDE.md inside the space"; else note "CLAUDE.md inside the space (stops AGENTS.md loading, rule 5): $(echo "$cl" | wc -l | tr -d ' ')"; echo "$cl" | sed "s|$dir/|           |"; fi
+  cl=$(find "$dir" -name CLAUDE.local.md -not -path '*/node_modules/*' -not -path '*/.git/*' 2>/dev/null)
+  if [ -n "$cl" ]; then note "CLAUDE.local.md inside the space (stops AGENTS.md loading, rule 5): $(echo "$cl" | wc -l | tr -d ' ')"; echo "$cl" | sed "s|$dir/|           |"; fi
   nid=0; nr=0
   while read -r d; do
     [ -n "$d" ] || continue; nid=$((nid+1))

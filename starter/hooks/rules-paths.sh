@@ -17,6 +17,8 @@ RP_GLOBAL_SPEC='CLAUDE.md roles.md settings*.json .gitignore hooks mods skills a
 
 # Rule-file names inside spaces (level is decided by place: space root, ID, code/).
 RP_NAME='^(agents|claude|gemini|qwen)\.md$'
+# The same names as plain files, for the sandbox list (bin/sandbox-rules.sh).
+RP_FILES='AGENTS.md CLAUDE.md GEMINI.md QWEN.md roles.md'
 # Project master number: only <ID>/roles.md.
 RP_ROLES='^roles\.md$'
 # Claude settings and hooks inside a space.

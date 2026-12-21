@@ -58,10 +58,11 @@ starter/
   project/AGENTS.{ru,en}.md       project rules, roles.md.tmpl (project-master)
   project/code/AGENTS.{ru,en}.md  technical rules of the repository
   hooks/                          session-start, rules-guard, rules-watch, rules-lib, rules-paths
-  bin/                            install.sh, doctor.sh, take-role.sh, new-project.sh
+  bin/                            install.sh, doctor.sh, take-role.sh, new-project.sh,
+                                  sandbox-rules.sh (optional OS-level ban)
   tests/hooks/                    hook tests
   settings.example.json           hook wiring
-tests/                            run.sh, install-test.sh, privacy-scan.sh
+tests/                            run.sh, install-test.sh, sandbox-test.sh, privacy-scan.sh
 docs/index.html                   explainer page (GitHub Pages)
 ```
 
@@ -88,6 +89,47 @@ Human time for all five steps has not been measured.
 
 New project: `bash ~/.claude/bin/new-project.sh ~/MySpace/10-19-projects/12-tools/12.34-name`.
 
+## OS-level ban (optional)
+
+The hook sees a write through `python` or a script only after the command. The Claude Code
+sandbox forbids it by means of macOS or Linux. It does not limit Edit and Write: those are
+checked by `rules-guard`, so master sessions edit the rules with these tools.
+
+- `bash ~/.claude/bin/sandbox-rules.sh` — show the setting, change nothing.
+- `bash ~/.claude/bin/sandbox-rules.sh --apply` — turn it on; run by the owner in the
+  owner's own terminal. Only the `sandbox` block of `~/.claude/settings.json` changes.
+- To turn it off: `"enabled": false` in that block. `doctor.sh` shows whether every file is
+  covered.
+
+Probe of 21.12.2026 (macOS, Claude Code 2.1.332, terminal and app): direct writing, deleting
+and replacing rule files by a command failed, also through a link. In the terminal, Edit by a
+master session worked, Edit by a session without a role was denied by the hook. Commits work.
+
+Before you turn it on:
+
+- **The sandbox limits every command of Claude, not only the rules.** Commands can write to
+  the working folder and a temporary one, new network hosts need permission, and `gh` on
+  macOS may need an [exclusion](https://code.claude.com/docs/en/sandbox-setup).
+- **Switching branches or merging when a rule file changes is dangerous.** Git switched the
+  branch and reported success, but the file stayed old: the next `git commit -a` would have
+  written the old rules over the new ones. Do this in your own terminal.
+- **New projects are created by the owner in the owner's terminal.** On Linux the list holds
+  exact paths; `new-project.sh` adds to it. On macOS new files are covered at once.
+- **The ban can be bypassed.** In the probe a command moved the `code/` folder to a temporary
+  one, changed the rule file there and moved the folder back. The sandbox let it through,
+  `rules-watch` raised the alarm. So `rules-watch` stays on.
+- **The space's `.git` folder is open for commits.** A command can commit another text of the
+  rules without touching the file. `hooks`, `config`, `info` and `modules` in `.git` are closed.
+- **It is not a security boundary** —
+  [Anthropic](https://code.claude.com/docs/en/sandboxing) says so too. Claude can ask to
+  rerun a command outside the sandbox, and auto mode may approve it. To forbid the rerun:
+  `"allowUnsandboxedCommands": false`. Commands from `excludedCommands`, your commands after
+  `!`, hooks and local MCP servers stay outside the sandbox too.
+- **On Linux the ban has not been tested live.** It needs `bubblewrap` and `socat`: without
+  them commands run without the sandbox unless you set `"failIfUnavailable": true`. A command
+  can still create a new `AGENTS.md` or `CLAUDE.md` there; a project's new `roles.md` is closed
+  in advance.
+
 ## Requirements and limits
 
 - macOS (tested) or Linux (bash, git, jq). On Ubuntu the hook and installer checks passed
@@ -113,20 +155,21 @@ New project: `bash ~/.claude/bin/new-project.sh ~/MySpace/10-19-projects/12-tool
 - **`rules-guard` checks the command text.** It denies an explicit write (`>`, `cp`,
   `mv`, `sed -i`, `git checkout` …) into a rule file. A write through `python`, a
   script or `$(…)` passes: `rules-watch` catches it after the command and reports it,
-  but rolls nothing back.
+  but rolls nothing back. The sandbox can forbid such a write, see above.
 - **A failure of the hook itself.** If `rules-guard` cannot start or takes longer than 10
   seconds, Claude Code lets the action through unless `settings.json` has
   `"onFailure": "block"`. The starter has that line since 21.12.2026: if you installed
   earlier, add it yourself. The flip side: with the hook file missing, every edit and
-  command of Claude is blocked, and you repair it in your own terminal. This behaviour is
-  taken from the documentation, not tested live.
+  command of Claude is blocked, and you repair it in your own terminal. Probe of 21.12.2026
+  on 2.1.332 with the hook file missing: without the line the command ran, with it the command
+  was blocked. A hanging hook has not been tested live.
 - **`rules-watch` does not see everything.** It misses files outside git and outside
   the Claude config folder; a write by a background process after the command ends is
   attributed to the next command or missed. If a command moved into a repository that its
   text does not reveal (`cd $d`), writes there are noticed, deletions and commits are not.
   It does not see rule files in folders with a space in the name.
 - **`CLAUDE.local.md` is not guarded.** It stops `AGENTS.md` from being read (rule 5), yet
-  any session can create it: the hooks stay silent and `doctor.sh` does not look for it.
+  any session can create it: the hooks stay silent. `doctor.sh` shows it.
 - **Someone else's simultaneous edit looks like yours.** If another session changes an
   uncommitted rule file while your command runs, `rules-watch` attributes the change to
   your command. We saw such a false alarm on 28.11.2026.
@@ -153,9 +196,8 @@ New project: `bash ~/.claude/bin/new-project.sh ~/MySpace/10-19-projects/12-tool
 
 ## Plans
 
-- A live Claude Code probe on Linux.
+- A live probe of Claude Code and the sandbox on Linux.
 - Every rule level and the guard for Codex.
-- An OS-level ban on writing rule files (the Claude Code sandbox).
 - A probe of rule loading on several levels in `doctor.sh --probe`.
 - An optional skill-switches mod — separately, marked with its version.
 

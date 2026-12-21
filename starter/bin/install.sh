@@ -34,7 +34,7 @@ if [ ! -e "$H/hooks/rules-paths.sh" ]; then
   sed "s/^RP_LANG=.*/RP_LANG=\"\${RP_LANG:-$LANGX}\"/" "$S/hooks/rules-paths.sh" > "$H/hooks/rules-paths.sh"; done_+=("$H/hooks/rules-paths.sh")
 else skip+=("$H/hooks/rules-paths.sh"); fi
 for f in "$S"/tests/hooks/*; do put "$f" "$H/hooks/tests/${f##*/}"; done
-for f in doctor.sh take-role.sh; do put "$S/bin/$f" "$H/bin/$f"; done
+for f in doctor.sh sandbox-rules.sh take-role.sh; do put "$S/bin/$f" "$H/bin/$f"; done
 put "$S/global/CLAUDE.$LANGX.md" "$H/CLAUDE.md"
 put "$S/registry/roles.md.tmpl" "$H/roles.md" sub
 if [ -e "$H/settings.json" ]; then skip+=("$H/settings.json")
